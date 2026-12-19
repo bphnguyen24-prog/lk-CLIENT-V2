@@ -1,0 +1,28 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Giải nén source
+        run: |
+          unzip -q LKClient-1.1.0-source.zip -d src_build
+          dir=$(dirname "$(find src_build -name gradlew | head -1)")
+          echo "PROJECT_DIR=$dir" >> $GITHUB_ENV
+      - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LK-Client-jar
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
